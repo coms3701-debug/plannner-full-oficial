@@ -35,7 +35,19 @@ import { LockSetup } from './components/LockSetup';
 import { isLockEnabled } from './utils/lock';
 import { Lock } from 'lucide-react';
 
-const APP_VERSION = 'v7.1.0';
+const APP_VERSION = 'v7.2.0';
+
+// Campo de texto que cresce em altura conforme o texto quebra linha
+const AutoTextarea = ({ value, className = '', ...props }) => {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [value]);
+  return <textarea ref={ref} rows={1} value={value} className={`resize-none overflow-hidden ${className}`} {...props} />;
+};
 
 
 export default function App() {
@@ -889,7 +901,7 @@ export default function App() {
                     className="w-6 h-6 shrink-0 rounded-full border-2 border-amber-400/70 flex items-center justify-center active:scale-75 transition-all"
                   />
                   <div className="flex-1 min-w-0">
-                    <span className="text-sm font-medium text-slate-800 dark:text-slate-200 truncate block">{p.label}</span>
+                    <span className="text-sm font-medium text-slate-800 dark:text-slate-200 break-words block">{p.label}</span>
                     {p.dueDate && (
                       <span className="text-[10px] text-amber-400/80 font-mono mt-0.5 block">{formatDateLocal(p.dueDate)}</span>
                     )}
@@ -904,7 +916,7 @@ export default function App() {
                   >
                     <Check className="w-3.5 h-3.5 text-white" />
                   </button>
-                  <span className="text-sm text-slate-500 line-through truncate">{p.label}</span>
+                  <span className="text-sm text-slate-500 line-through break-words">{p.label}</span>
                 </div>
               ))}
             </div>
@@ -1201,9 +1213,9 @@ export default function App() {
 
           {showAddPriority && (
             <form onSubmit={handleAddPriority} className="bg-slate-100 dark:bg-slate-800 p-3.5 rounded-xl border border-slate-300 dark:border-slate-700 space-y-3">
-              <input
-                type="text" required
-                className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-amber-500"
+              <AutoTextarea
+                required
+                className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-amber-500 leading-snug"
                 value={newPriorityLabel}
                 onChange={e => setNewPriorityLabel(e.target.value)}
                 placeholder="Ex: Renovar contrato, Pagar fatura..."
@@ -1253,7 +1265,7 @@ export default function App() {
                     />
                     {/* Conteúdo */}
                     <div className="flex-1 min-w-0">
-                      <span className="text-sm font-medium text-slate-800 dark:text-slate-200 block truncate">{p.label}</span>
+                      <span className="text-sm font-medium text-slate-800 dark:text-slate-200 block break-words">{p.label}</span>
                       {p.dueDate && (
                         <span className="text-[10px] text-amber-400/80 font-mono">{formatDateLocal(p.dueDate)}</span>
                       )}
@@ -1314,7 +1326,7 @@ export default function App() {
                     >
                       <Check className="w-3.5 h-3.5 text-white" />
                     </button>
-                    <span className="text-sm text-slate-500 line-through truncate">{p.label}</span>
+                    <span className="text-sm text-slate-500 line-through break-words">{p.label}</span>
                   </SwipeableItem>
                 ))}
               </div>
@@ -1600,7 +1612,7 @@ export default function App() {
               <div className="space-y-4 mb-6">
                 <div>
                   <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Nome</label>
-                  <input type="text" required autoFocus className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-3 text-slate-900 dark:text-white outline-none" value={editPrompt.label} onChange={e => setEditPrompt({...editPrompt, label: e.target.value})} />
+                  <AutoTextarea required autoFocus className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-3 text-slate-900 dark:text-white outline-none leading-snug" value={editPrompt.label} onChange={e => setEditPrompt({...editPrompt, label: e.target.value})} />
                 </div>
                 {editPrompt.type === 'priority' && (
                   <div>

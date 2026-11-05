@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { TrendingDown, ChevronDown, ChevronUp } from 'lucide-react';
+import { TrendingDown, ChevronDown, ChevronUp, ChevronRight } from 'lucide-react';
 import { fmtBRL, currentMonthRef, formatMonthShort } from '../utils/finance';
 
 // Relatório compacto de despesas por categoria/mês na página inicial.
@@ -8,6 +8,7 @@ export const DespesasResumo = ({ entries = [] }) => {
   const [mesesSel, setMesesSel] = useState([currentMonthRef()]);
   const [catsSel, setCatsSel] = useState([]); // vazio = todas
   const [aberto, setAberto] = useState(true);
+  const [catDetalhe, setCatDetalhe] = useState(null); // categoria expandida no relatório
 
   const despesas = useMemo(
     () => (Array.isArray(entries) ? entries : []).filter(e => e && e.id && !e.deletedAt && e.tipo === 'despesa'),
@@ -83,17 +84,52 @@ export const DespesasResumo = ({ entries = [] }) => {
             <p className="text-xs text-slate-500 text-center py-3">Nenhuma despesa nos filtros selecionados.</p>
           ) : (
             <div className="space-y-1.5 pt-1">
-              {porCategoria.map(([cat, v]) => (
-                <div key={cat} className="relative rounded-lg overflow-hidden bg-slate-200/60 dark:bg-slate-700/40">
-                  <div className="absolute inset-y-0 left-0 bg-rose-500/15" style={{ width: `${(v / maior) * 100}%` }} />
-                  <div className="relative flex justify-between items-center px-2.5 py-1.5">
-                    <span className="text-[11px] font-bold uppercase text-slate-700 dark:text-slate-300">{cat}</span>
-                    <span className="text-[11px] font-black text-slate-900 dark:text-white">
-                      {fmtBRL(v)} <span className="text-slate-500 font-medium">({total > 0 ? Math.round((v / total) * 100) : 0}%)</span>
-                    </span>
+              {porCategoria.map(([cat, v]) => {
+                const aberta = catDetalhe === cat;
+                const itens = aberta
+                  ? filtradas
+                      .filter(e => (e.categoria || 'Outros') === cat)
+                      .sort((a, b) => String(a.mesRef).localeCompare(String(b.mesRef)) || ((a.diaVenc || 99) - (b.diaVenc || 99)))
+                  : [];
+                return (
+                  <div key={cat}>
+                    <button onClick={() => setCatDetalhe(aberta ? null : cat)}
+                      className="w-full relative rounded-lg overflow-hidden bg-slate-200/60 dark:bg-slate-700/40 active:scale-[0.99] transition-transform">
+                      <div className="absolute inset-y-0 left-0 bg-rose-500/15" style={{ width: `${(v / maior) * 100}%` }} />
+                      <div className="relative flex justify-between items-center px-2.5 py-1.5">
+                        <span className="text-[11px] font-bold uppercase text-slate-700 dark:text-slate-300 flex items-center gap-1">
+                          <ChevronRight className={`w-3 h-3 transition-transform ${aberta ? 'rotate-90' : ''}`} />{cat}
+                        </span>
+                        <span className="text-[11px] font-black text-slate-900 dark:text-white">
+                          {fmtBRL(v)} <span className="text-slate-500 font-medium">({total > 0 ? Math.round((v / total) * 100) : 0}%)</span>
+                        </span>
+                      </div>
+                    </button>
+
+                    {aberta && (
+                      <div className="mt-1 mb-1.5 ml-2 pl-2 border-l-2 border-rose-500/30 space-y-1">
+                        <p className="text-[10px] text-slate-500 uppercase tracking-wide font-bold pt-0.5">
+                          {itens.length} lançamento{itens.length !== 1 ? 's' : ''}
+                        </p>
+                        {itens.map(e => (
+                          <div key={e.id} className="flex items-start justify-between gap-2 py-1">
+                            <div className="min-w-0 flex-1">
+                              <p className={`text-[11px] font-semibold break-words ${e.status === 'pago' ? 'text-slate-500 line-through' : 'text-slate-800 dark:text-slate-200'}`}>
+                                {e.descricao}
+                                {e.parcela && <span className="text-slate-500 font-normal"> ({e.parcela.atual}/{e.parcela.total})</span>}
+                              </p>
+                              <p className="text-[10px] text-slate-500">
+                                {formatMonthShort(e.mesRef)}{e.diaVenc ? ` · dia ${e.diaVenc}` : ''}{e.status === 'pago' ? ' · pago' : ''}
+                              </p>
+                            </div>
+                            <span className="text-[11px] font-bold text-slate-900 dark:text-white shrink-0">{fmtBRL(e.valor || 0)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
