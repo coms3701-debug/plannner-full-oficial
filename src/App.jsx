@@ -35,7 +35,7 @@ import { LockSetup } from './components/LockSetup';
 import { isLockEnabled } from './utils/lock';
 import { Lock } from 'lucide-react';
 
-const APP_VERSION = 'v7.3.0';
+const APP_VERSION = 'v7.3.1';
 
 // Campo de texto que cresce em altura conforme o texto quebra linha
 const AutoTextarea = ({ value, className = '', ...props }) => {
@@ -897,7 +897,13 @@ export default function App() {
           ) : (
             <div className="space-y-2">
               {activePriorities.map(p => (
-                <div key={p.id} className="bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl p-3.5 flex items-center gap-3 shadow-sm">
+                <SwipeableItem
+                  key={p.id}
+                  onEdit={() => setEditPrompt({ type: 'priority', id: p.id, label: p.label, dueDate: p.dueDate || '', notes: p.notes || '' })}
+                  onDeleteRequest={() => setDeletePrompt({ type: 'priority', id: p.id, title: p.label })}
+                  frontClass="bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 p-3.5 flex items-center gap-3 shadow-sm"
+                  wrapperClass="mb-0"
+                >
                   <button
                     onClick={() => togglePriority(p.id)}
                     className="w-6 h-6 shrink-0 rounded-full border-2 border-amber-400/70 flex items-center justify-center active:scale-75 transition-all"
@@ -911,10 +917,16 @@ export default function App() {
                       <span className="text-[10px] text-amber-400/80 font-mono mt-0.5 block">{formatDateLocal(p.dueDate)}</span>
                     )}
                   </div>
-                </div>
+                </SwipeableItem>
               ))}
               {completedPriorities.map(p => (
-                <div key={p.id} className="bg-white dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 flex items-center gap-3 opacity-50">
+                <SwipeableItem
+                  key={p.id}
+                  onEdit={() => setEditPrompt({ type: 'priority', id: p.id, label: p.label, dueDate: p.dueDate || '', notes: p.notes || '' })}
+                  onDeleteRequest={() => setDeletePrompt({ type: 'priority', id: p.id, title: p.label })}
+                  frontClass="bg-white dark:bg-slate-900/50 border-slate-200 dark:border-slate-800 p-3.5 flex items-center gap-3 opacity-50"
+                  wrapperClass="mb-0"
+                >
                   <button
                     onClick={() => togglePriority(p.id)}
                     className="w-6 h-6 shrink-0 rounded-full bg-emerald-500 border-2 border-emerald-500 flex items-center justify-center active:scale-75 transition-all"
@@ -922,7 +934,7 @@ export default function App() {
                     <Check className="w-3.5 h-3.5 text-white" />
                   </button>
                   <span className="text-sm text-slate-500 line-through break-words">{p.label}</span>
-                </div>
+                </SwipeableItem>
               ))}
             </div>
           )}
