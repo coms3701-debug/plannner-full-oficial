@@ -35,7 +35,7 @@ import { LockSetup } from './components/LockSetup';
 import { isLockEnabled } from './utils/lock';
 import { Lock } from 'lucide-react';
 
-const APP_VERSION = 'v7.2.0';
+const APP_VERSION = 'v7.3.0';
 
 // Campo de texto que cresce em altura conforme o texto quebra linha
 const AutoTextarea = ({ value, className = '', ...props }) => {
@@ -190,6 +190,7 @@ export default function App() {
   const [prioritiesRaw, setPriorities] = useLocalStorage('planner_v4_priorities', []);
   const [newPriorityLabel, setNewPriorityLabel] = useState('');
   const [newPriorityDate, setNewPriorityDate] = useState('');
+  const [newPriorityNotes, setNewPriorityNotes] = useState('');
   const [showAddPriority, setShowAddPriority] = useState(false);
   const [activePriorityDrag, setActivePriorityDrag] = useState(null);
   const draggingPriorityId = useRef(null);
@@ -607,7 +608,7 @@ export default function App() {
     if (!editPrompt || !editPrompt.label.trim()) return;
     
     if (editPrompt.type === 'priority') {
-      setPriorities(prev => (Array.isArray(prev) ? prev : []).map(p => p.id === editPrompt.id ? { ...p, label: editPrompt.label, dueDate: editPrompt.dueDate || '' } : p));
+      setPriorities(prev => (Array.isArray(prev) ? prev : []).map(p => p.id === editPrompt.id ? { ...p, label: editPrompt.label, dueDate: editPrompt.dueDate || '', notes: editPrompt.notes || '' } : p));
     } else if (editPrompt.type === 'habit') {
       setHabitsList(habitsList.map(h => h.id === editPrompt.id ? { ...h, label: editPrompt.label } : h));
     } else if (editPrompt.type === 'category') {
@@ -729,10 +730,11 @@ export default function App() {
     if (!newPriorityLabel.trim()) return;
     setPriorities(prev => {
       const arr = Array.isArray(prev) ? prev : [];
-      return [...arr, { id: Date.now(), label: newPriorityLabel.trim(), dueDate: newPriorityDate, completed: false, completedAt: null }];
+      return [...arr, { id: Date.now(), label: newPriorityLabel.trim(), dueDate: newPriorityDate, notes: newPriorityNotes.trim(), completed: false, completedAt: null }];
     });
     setNewPriorityLabel('');
     setNewPriorityDate('');
+    setNewPriorityNotes('');
     setShowAddPriority(false);
     hapticFeedback(30);
   };
@@ -902,6 +904,9 @@ export default function App() {
                   />
                   <div className="flex-1 min-w-0">
                     <span className="text-sm font-medium text-slate-800 dark:text-slate-200 break-words block">{p.label}</span>
+                    {p.notes && (
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 break-words whitespace-pre-wrap mt-0.5">{p.notes}</p>
+                    )}
                     {p.dueDate && (
                       <span className="text-[10px] text-amber-400/80 font-mono mt-0.5 block">{formatDateLocal(p.dueDate)}</span>
                     )}
@@ -1220,6 +1225,16 @@ export default function App() {
                 onChange={e => setNewPriorityLabel(e.target.value)}
                 placeholder="Ex: Renovar contrato, Pagar fatura..."
               />
+              <div>
+                <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1 block">Notas (opcional)</label>
+                <textarea
+                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-amber-500 resize-none leading-snug"
+                  rows="3"
+                  value={newPriorityNotes}
+                  onChange={e => setNewPriorityNotes(e.target.value)}
+                  placeholder="Detalhes, links, observações..."
+                />
+              </div>
               <div className="flex gap-2 items-center">
                 <div className="flex-1 min-w-0">
                   <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1 block">Data limite (opcional)</label>
@@ -1253,7 +1268,7 @@ export default function App() {
                   className={isDraggingThis ? 'scale-[1.02] shadow-2xl ring-1 ring-amber-500 z-50 rounded-xl' : 'transition-all duration-200'}
                 >
                   <SwipeableItem
-                    onEdit={() => setEditPrompt({ type: 'priority', id: p.id, label: p.label, dueDate: p.dueDate || '' })}
+                    onEdit={() => setEditPrompt({ type: 'priority', id: p.id, label: p.label, dueDate: p.dueDate || '', notes: p.notes || '' })}
                     onDeleteRequest={() => setDeletePrompt({ type: 'priority', id: p.id, title: p.label })}
                     frontClass="bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 p-3.5 flex items-center gap-3"
                     wrapperClass="mb-0"
@@ -1266,6 +1281,9 @@ export default function App() {
                     {/* Conteúdo */}
                     <div className="flex-1 min-w-0">
                       <span className="text-sm font-medium text-slate-800 dark:text-slate-200 block break-words">{p.label}</span>
+                      {p.notes && (
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 break-words whitespace-pre-wrap mt-0.5">{p.notes}</p>
+                      )}
                       {p.dueDate && (
                         <span className="text-[10px] text-amber-400/80 font-mono">{formatDateLocal(p.dueDate)}</span>
                       )}
@@ -1315,7 +1333,7 @@ export default function App() {
                 {priorities.filter(p => p.completed).map(p => (
                   <SwipeableItem
                     key={p.id}
-                    onEdit={() => setEditPrompt({ type: 'priority', id: p.id, label: p.label, dueDate: p.dueDate || '' })}
+                    onEdit={() => setEditPrompt({ type: 'priority', id: p.id, label: p.label, dueDate: p.dueDate || '', notes: p.notes || '' })}
                     onDeleteRequest={() => setDeletePrompt({ type: 'priority', id: p.id, title: p.label })}
                     frontClass="bg-white dark:bg-slate-900/50 border-slate-200 dark:border-slate-800 p-3.5 flex items-center gap-3 opacity-60"
                     wrapperClass="mb-0"
@@ -1615,10 +1633,16 @@ export default function App() {
                   <AutoTextarea required autoFocus className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-3 text-slate-900 dark:text-white outline-none leading-snug" value={editPrompt.label} onChange={e => setEditPrompt({...editPrompt, label: e.target.value})} />
                 </div>
                 {editPrompt.type === 'priority' && (
-                  <div>
-                    <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Data limite (opcional)</label>
-                    <input type="date" className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-3 text-slate-900 dark:text-white outline-none color-scheme-dark" style={{ WebkitAppearance: 'none' }} value={editPrompt.dueDate || ''} onChange={e => setEditPrompt({...editPrompt, dueDate: e.target.value})} />
-                  </div>
+                  <>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Notas (opcional)</label>
+                      <textarea rows="3" className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-3 text-sm text-slate-900 dark:text-white outline-none resize-none leading-snug" value={editPrompt.notes || ''} onChange={e => setEditPrompt({...editPrompt, notes: e.target.value})} placeholder="Detalhes, links, observações..." />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Data limite (opcional)</label>
+                      <input type="date" className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-3 text-slate-900 dark:text-white outline-none color-scheme-dark" style={{ WebkitAppearance: 'none' }} value={editPrompt.dueDate || ''} onChange={e => setEditPrompt({...editPrompt, dueDate: e.target.value})} />
+                    </div>
+                  </>
                 )}
                 {editPrompt.type === 'dailyTask' && (
                   <div className="flex gap-3">
