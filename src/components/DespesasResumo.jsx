@@ -7,7 +7,7 @@ import { fmtBRL, currentMonthRef, formatMonthShort } from '../utils/finance';
 export const DespesasResumo = ({ entries = [] }) => {
   const [mesesSel, setMesesSel] = useState([currentMonthRef()]);
   const [catsSel, setCatsSel] = useState([]); // vazio = todas
-  const [aberto, setAberto] = useState(true);
+  const [aberto, setAberto] = useState(false); // começa fechado; abre ao tocar
   const [catDetalhe, setCatDetalhe] = useState(null); // categoria expandida no relatório
 
   const despesas = useMemo(

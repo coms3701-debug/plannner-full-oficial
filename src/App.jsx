@@ -35,7 +35,7 @@ import { LockSetup } from './components/LockSetup';
 import { isLockEnabled } from './utils/lock';
 import { Lock } from 'lucide-react';
 
-const APP_VERSION = 'v7.3.1';
+const APP_VERSION = 'v7.4.0';
 
 // Campo de texto que cresce em altura conforme o texto quebra linha
 const AutoTextarea = ({ value, className = '', ...props }) => {
@@ -61,7 +61,15 @@ export default function App() {
   const [syncError, setSyncError] = useState(null);
   
   // --- BLOQUEIO DE SINCRONIZAÇÃO (EVITA APAGAR DADOS) ---
-  const [isDataLoaded, setIsDataLoaded] = useState(false); 
+  const [isDataLoaded, setIsDataLoaded] = useState(false);
+
+  // --- ABERTURA INSTANTÂNEA ---
+  // Se este aparelho já tem sessão e dados salvos, mostra o app na hora com os dados locais
+  // e sincroniza com a nuvem em segundo plano (em vez de esperar login + download).
+  const [hadSession] = useState(() => {
+    try { return !!localStorage.getItem('planner_v4_had_session'); } catch { return false; }
+  });
+  const editedBeforeCloudRef = useRef(false); // usuário mexeu antes da nuvem responder?
 
   const dbRef = useRef(null);
   const authRef = useRef(null);
@@ -135,6 +143,10 @@ export default function App() {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setFirebaseUser(user);
       setIsInitializing(false);
+      try {
+        if (user) localStorage.setItem('planner_v4_had_session', '1');
+        else localStorage.removeItem('planner_v4_had_session');
+      } catch {}
       if (user) {
         setSyncStatus('syncing');
         loadDataFromCloud(user);
@@ -204,6 +216,15 @@ export default function App() {
   const financeEntries = Array.isArray(financeEntriesRaw) ? financeEntriesRaw : [];
   const financeCategories = (financeCategoriesRaw && typeof financeCategoriesRaw === 'object' && !Array.isArray(financeCategoriesRaw)) ? financeCategoriesRaw : {};
 
+  // Detecta edição feita enquanto a nuvem ainda carrega (só possível na abertura instantânea)
+  const trackedData = [tasksRaw, taskCategoriesRaw, habitsListRaw, habits, dailyTasks, portfolioCategoriesRaw, portfolio, portfolioUpdateDate, prevPortfolioBalance, stickyNote, prioritiesRaw, financeCardsRaw, financeEntriesRaw, financeCategoriesRaw];
+  const initialDataRef = useRef(trackedData);
+  useEffect(() => {
+    if (isDataLoaded) return;
+    if (trackedData.some((v, i) => v !== initialDataRef.current[i])) editedBeforeCloudRef.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, trackedData);
+
   // --- LÓGICA DE SINCRONIZAÇÃO COM A NUVEM ---
   const friendlyFirebaseError = (error) => {
     const code = error?.code || '';
@@ -230,6 +251,15 @@ export default function App() {
 
       if (snapshot.exists()) {
         const data = snapshot.data();
+        if (editedBeforeCloudRef.current) {
+          // O app abriu com os dados locais e o usuário já editou algo antes da nuvem responder.
+          // Mantém as edições locais (serão enviadas à nuvem) e guarda a versão da nuvem como
+          // snapshot, para poder restaurar pelo menu se necessário.
+          saveSnapshot(data);
+          lastGoodCountRef.current = Math.max(lastGoodCountRef.current, countItems(data));
+          setSyncStatus('online');
+          return;
+        }
         // NUVEM SEMPRE VENCE — anti-overwrite removido (falhou em proteger dados).
         // Para proteção real, use Exportar JSON regularmente.
         if (Array.isArray(data.tasks)) setTasks(data.tasks);
@@ -258,6 +288,7 @@ export default function App() {
       setSyncStatus('error');
       setSyncError(friendlyFirebaseError(error));
     } finally {
+      editedBeforeCloudRef.current = false; // só vale para a primeira carga
       setIsDataLoaded(true);
     }
   };
@@ -1449,9 +1480,11 @@ export default function App() {
 
   // --- SELETOR DE ECRÃ ---
   if (lockActive && isLocked) return <LockScreen onUnlock={() => setIsLocked(false)} />;
-  if (isInitializing) return <div className="min-h-screen bg-white dark:bg-slate-900 flex items-center justify-center"><RefreshCw className="w-8 h-8 text-blue-500 animate-spin" /></div>;
-  if (!firebaseUser) return <AuthScreen auth={authRef.current} />;
-  if (!isDataLoaded) return (
+  // Abertura instantânea: aparelho já logado e com dados já sincronizados antes
+  const instantStart = hadSession && !!localLastUpdated;
+  if (isInitializing && !instantStart) return <div className="min-h-screen bg-white dark:bg-slate-900 flex items-center justify-center"><RefreshCw className="w-8 h-8 text-blue-500 animate-spin" /></div>;
+  if (!firebaseUser && !(isInitializing && instantStart)) return <AuthScreen auth={authRef.current} />;
+  if (!isDataLoaded && !instantStart) return (
     <div className="min-h-[100dvh] bg-white dark:bg-slate-900 flex flex-col items-center justify-center p-6">
       <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-blue-700 rounded-2xl flex items-center justify-center shadow-[0_10px_30px_rgba(59,130,246,0.4)] mb-6 animate-pulse">
         <span className="text-slate-900 dark:text-white text-3xl font-black">P</span>
