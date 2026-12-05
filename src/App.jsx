@@ -4,7 +4,7 @@ import {
   Trash2, Edit2, X, User, Settings, BellRing, AlertCircle, Clock, GripVertical,
   Cloud, CloudOff, RefreshCw, LogOut, ListTodo, CheckCircle2,
   Eye, EyeOff, FileText, Download, Upload, CalendarPlus, Calculator, Sun, Moon, SunMoon,
-  Flag, Star, ChevronUp, ChevronDown, Wallet
+  Flag, Star, ChevronUp, ChevronDown, Wallet, Dumbbell
 } from 'lucide-react';
 
 import { initializeApp } from 'firebase/app';
@@ -28,6 +28,8 @@ import { AuthScreen } from './components/AuthScreen';
 import { CalculadoraTab } from './components/CalculadoraTab';
 import { FinancasTab } from './components/FinancasTab';
 import { DespesasResumo } from './components/DespesasResumo';
+import { TreinoTab, TreinoResumo } from './components/TreinoTab';
+import { TREINO_DEFAULT } from './utils/treino';
 import { downloadTaskICS } from './utils/ics';
 import { saveSnapshot, getSnapshots, getSnapshotData, countItems } from './utils/backup';
 import { LockScreen } from './components/LockScreen';
@@ -35,7 +37,7 @@ import { LockSetup } from './components/LockSetup';
 import { isLockEnabled } from './utils/lock';
 import { Lock } from 'lucide-react';
 
-const APP_VERSION = 'v7.4.0';
+const APP_VERSION = 'v7.5.0';
 
 // Campo de texto que cresce em altura conforme o texto quebra linha
 const AutoTextarea = ({ value, className = '', ...props }) => {
@@ -208,6 +210,9 @@ export default function App() {
   const draggingPriorityId = useRef(null);
   const priorities = (Array.isArray(prioritiesRaw) ? prioritiesRaw : []).filter(p => p && typeof p === 'object' && p.id);
 
+  // --- TREINO (personal trainer) ---
+  const [treinoRaw, setTreino] = useLocalStorage('planner_v4_treino', TREINO_DEFAULT);
+
   // --- FINANÇAS ---
   const [financeCardsRaw, setFinanceCards] = useLocalStorage('planner_v4_financeCards', []);
   const [financeEntriesRaw, setFinanceEntries] = useLocalStorage('planner_v4_financeEntries', []);
@@ -215,9 +220,10 @@ export default function App() {
   const financeCards = Array.isArray(financeCardsRaw) ? financeCardsRaw : [];
   const financeEntries = Array.isArray(financeEntriesRaw) ? financeEntriesRaw : [];
   const financeCategories = (financeCategoriesRaw && typeof financeCategoriesRaw === 'object' && !Array.isArray(financeCategoriesRaw)) ? financeCategoriesRaw : {};
+  const treino = (treinoRaw && typeof treinoRaw === 'object' && !Array.isArray(treinoRaw)) ? treinoRaw : TREINO_DEFAULT;
 
   // Detecta edição feita enquanto a nuvem ainda carrega (só possível na abertura instantânea)
-  const trackedData = [tasksRaw, taskCategoriesRaw, habitsListRaw, habits, dailyTasks, portfolioCategoriesRaw, portfolio, portfolioUpdateDate, prevPortfolioBalance, stickyNote, prioritiesRaw, financeCardsRaw, financeEntriesRaw, financeCategoriesRaw];
+  const trackedData = [tasksRaw, taskCategoriesRaw, habitsListRaw, habits, dailyTasks, portfolioCategoriesRaw, portfolio, portfolioUpdateDate, prevPortfolioBalance, stickyNote, prioritiesRaw, financeCardsRaw, financeEntriesRaw, financeCategoriesRaw, treinoRaw];
   const initialDataRef = useRef(trackedData);
   useEffect(() => {
     if (isDataLoaded) return;
@@ -276,6 +282,7 @@ export default function App() {
         if (Array.isArray(data.financeCards)) setFinanceCards(data.financeCards);
         if (Array.isArray(data.financeEntries)) setFinanceEntries(data.financeEntries);
         if (data.financeCategories && typeof data.financeCategories === 'object' && !Array.isArray(data.financeCategories)) setFinanceCategories(data.financeCategories);
+        if (data.treino && typeof data.treino === 'object' && !Array.isArray(data.treino)) setTreino(data.treino);
         if (data.lastUpdated) setLocalLastUpdated(data.lastUpdated);
         lastGoodCountRef.current = countItems(data);
         saveSnapshot(data); // snapshot do que veio da nuvem
@@ -308,7 +315,7 @@ export default function App() {
         data: {
           tasks, taskCategories, habitsList, habits, dailyTasks,
           portfolioCategories, portfolio, portfolioUpdateDate, prevPortfolioBalance,
-          stickyNote, priorities, financeCards, financeEntries, financeCategories,
+          stickyNote, priorities, financeCards, financeEntries, financeCategories, treino,
         }
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -367,6 +374,7 @@ export default function App() {
     if (Array.isArray(d.financeCards)) setFinanceCards(d.financeCards);
     if (Array.isArray(d.financeEntries)) setFinanceEntries(d.financeEntries);
     if (d.financeCategories && typeof d.financeCategories === 'object' && !Array.isArray(d.financeCategories)) setFinanceCategories(d.financeCategories);
+    if (d.treino && typeof d.treino === 'object' && !Array.isArray(d.treino)) setTreino(d.treino);
     lastGoodCountRef.current = countItems(d);
     setLocalLastUpdated(new Date().toISOString());
   };
@@ -395,7 +403,7 @@ export default function App() {
     const payload = {
       tasks, taskCategories, habitsList, habits, dailyTasks,
       portfolioCategories, portfolio, portfolioUpdateDate, prevPortfolioBalance,
-      stickyNote, priorities, financeCards, financeEntries, financeCategories,
+      stickyNote, priorities, financeCards, financeEntries, financeCategories, treino,
     };
     // PROTEÇÃO ANTI-APAGAMENTO: nunca grava "vazio" por cima de dados existentes.
     const currentCount = countItems(payload);
@@ -424,7 +432,7 @@ export default function App() {
       setSyncError(friendlyFirebaseError(error));
       return false;
     }
-  }, [tasks, taskCategories, habitsList, habits, dailyTasks, portfolioCategories, portfolio, portfolioUpdateDate, prevPortfolioBalance, stickyNote, priorities, financeCards, financeEntries, financeCategories, firebaseUser, isDataLoaded]);
+  }, [tasks, taskCategories, habitsList, habits, dailyTasks, portfolioCategories, portfolio, portfolioUpdateDate, prevPortfolioBalance, stickyNote, priorities, financeCards, financeEntries, financeCategories, treino, firebaseUser, isDataLoaded]);
 
   // Save com debounce (durante uso normal)
   useEffect(() => {
@@ -1032,6 +1040,9 @@ export default function App() {
         {/* ── DESPESAS POR CATEGORIA ── */}
         <DespesasResumo entries={financeEntries} />
 
+        {/* ── TREINO / PERSONAL ── */}
+        <TreinoResumo treino={treino} onOpen={() => { setActiveTab('treino'); hapticFeedback(20); }} />
+
         {/* ── PRÓXIMOS DIAS ── */}
         <div>
           <h2 className="text-sm font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-3 px-1 flex items-center gap-2"><CalendarClock className="w-4 h-4" /> Próximos Dias</h2>
@@ -1534,6 +1545,7 @@ export default function App() {
             {activeTab === 'tasks' && renderTasks()}
             {activeTab === 'routine' && renderRoutine()}
             {activeTab === 'financas' && <FinancasTab cards={financeCards} entries={financeEntries} categories={financeCategories} setCards={setFinanceCards} setEntries={setFinanceEntries} setCategories={setFinanceCategories} />}
+            {activeTab === 'treino' && <TreinoTab treino={treino} setTreino={setTreino} />}
             {activeTab === 'calculadora' && <CalculadoraTab />}
             {activeTab === 'portfolio' && renderPortfolio()}
           </TabErrorBoundary>
@@ -1542,13 +1554,13 @@ export default function App() {
         <nav className="shrink-0 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 pb-safe pt-2 px-3 flex justify-between items-center w-full z-20">
           {[
             { id: 'dashboard', icon: Home, label: 'Início' }, { id: 'tasks', icon: CheckSquare, label: 'Agenda' },
-            { id: 'routine', icon: ListTodo, label: 'Foco' }, { id: 'financas', icon: Wallet, label: 'Finanças' }, { id: 'calculadora', icon: Calculator, label: 'Cálculo' }, { id: 'portfolio', icon: Briefcase, label: 'Ativos' }
+            { id: 'routine', icon: ListTodo, label: 'Foco' }, { id: 'financas', icon: Wallet, label: 'Finanças' }, { id: 'treino', icon: Dumbbell, label: 'Treino' }, { id: 'calculadora', icon: Calculator, label: 'Cálculo' }, { id: 'portfolio', icon: Briefcase, label: 'Ativos' }
           ].map(tab => {
             const IconComponent = tab.icon;
             return (
-              <button key={tab.id} onClick={() => { setActiveTab(tab.id); hapticFeedback(20); }} className={`flex flex-col items-center gap-1 p-2 rounded-xl transition-all active:scale-90 ${activeTab === tab.id ? 'text-blue-500' : 'text-slate-500'}`}>
-                <IconComponent className="w-6 h-6" strokeWidth={activeTab === tab.id ? 2.5 : 2} />
-                <span className={`text-[9px] font-bold uppercase ${activeTab === tab.id ? 'opacity-100' : 'opacity-0 h-0'}`}>{tab.label}</span>
+              <button key={tab.id} onClick={() => { setActiveTab(tab.id); hapticFeedback(20); }} className={`flex flex-col items-center gap-1 px-1.5 py-2 rounded-xl transition-all active:scale-90 ${activeTab === tab.id ? 'text-blue-500' : 'text-slate-500'}`}>
+                <IconComponent className="w-[22px] h-[22px]" strokeWidth={activeTab === tab.id ? 2.5 : 2} />
+                <span className={`text-[9px] font-bold uppercase leading-none ${activeTab === tab.id ? 'opacity-100' : 'opacity-0 h-0'}`}>{tab.label}</span>
               </button>
             );
           })}

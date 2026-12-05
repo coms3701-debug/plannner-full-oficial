@@ -18,6 +18,8 @@ export const countItems = (data) => {
   addObj(data.habits);
   addObj(data.dailyTasks);
   addObj(data.portfolio);
+  addObj(data.treino?.marcas);
+  addArr(data.treino?.extras);
   return n;
 };
 
