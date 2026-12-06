@@ -37,7 +37,7 @@ import { LockSetup } from './components/LockSetup';
 import { isLockEnabled } from './utils/lock';
 import { Lock } from 'lucide-react';
 
-const APP_VERSION = 'v7.5.0';
+const APP_VERSION = 'v7.5.1';
 
 // Campo de texto que cresce em altura conforme o texto quebra linha
 const AutoTextarea = ({ value, className = '', ...props }) => {

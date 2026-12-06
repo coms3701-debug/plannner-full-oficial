@@ -118,6 +118,9 @@ export const resumoTreino = (treino) => {
   const creditos = mensalidadesPagas * aulasPorMensalidade;
   const presencas = aulas.filter(a => a.status === 'presente').length;
   const faltas = aulas.filter(a => a.status === 'falta').length;
+  // Aulas extras já realizadas em outros dias da semana — cada uma compensa uma falta
+  const reposicoes = aulas.filter(a => a.extra && a.status === 'presente').length;
+  const faltasARepor = Math.max(0, faltas - reposicoes);
   const hoje = hojeISO();
   const pendentes = aulas.filter(a => !a.status && a.data <= hoje).length;
   return {
@@ -128,11 +131,13 @@ export const resumoTreino = (treino) => {
     creditos,
     presencas,
     faltas,
+    reposicoes,
+    faltasARepor,
     pendentes,
     dias: aulas.length,
     saldo: creditos - presencas,
     investido: mensalidadesPagas * treino.config.valorMensal,
     valorSaldo: (creditos - presencas) * treino.config.valorAula,
-    valorFaltas: faltas * treino.config.valorAula,
+    valorFaltas: faltasARepor * treino.config.valorAula,
   };
 };

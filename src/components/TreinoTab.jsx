@@ -51,7 +51,11 @@ export const TreinoResumo = ({ treino: treinoRaw, onOpen }) => {
         </div>
         <div className="flex flex-col gap-1 items-end shrink-0">
           <span className="px-2 py-0.5 rounded-full bg-emerald-400/25 text-white text-[10px] font-bold uppercase tracking-wide">{r.presencas} presenças</span>
-          <span className="px-2 py-0.5 rounded-full bg-rose-400/25 text-white text-[10px] font-bold uppercase tracking-wide">{r.faltas} faltas</span>
+          {r.faltasARepor > 0 ? (
+            <span className="px-2 py-0.5 rounded-full bg-rose-400/25 text-white text-[10px] font-bold uppercase tracking-wide">{r.faltasARepor} a repor</span>
+          ) : (
+            <span className="px-2 py-0.5 rounded-full bg-white/15 text-white text-[10px] font-bold uppercase tracking-wide">sem faltas em aberto</span>
+          )}
           {r.pendentes > 0 && (
             <span className="px-2 py-0.5 rounded-full bg-white/20 text-white text-[10px] font-bold uppercase tracking-wide">{r.pendentes} a marcar</span>
           )}
@@ -169,21 +173,35 @@ export const TreinoTab = ({ treino: treinoRaw, setTreino }) => {
         {[
           { label: 'Dias', valor: r.dias, Icon: CalendarDays, cls: 'text-slate-900 dark:text-white', bg: 'bg-slate-100 dark:bg-slate-800' },
           { label: 'Presenças', valor: r.presencas, Icon: CheckCircle2, cls: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-500/10' },
-          { label: 'Faltas', valor: r.faltas, Icon: XCircle, cls: 'text-rose-600 dark:text-rose-400', bg: 'bg-rose-500/10' },
-        ].map(({ label, valor, Icon, cls, bg }) => (
+          {
+            label: 'Faltas', valor: r.faltas, Icon: XCircle, cls: 'text-rose-600 dark:text-rose-400', bg: 'bg-rose-500/10',
+            nota: r.faltas > 0 ? (r.faltasARepor > 0 ? `${r.faltasARepor} a repor` : 'todas repostas') : null,
+          },
+        ].map(({ label, valor, Icon, cls, bg, nota }) => (
           <div key={label} className={`${bg} rounded-2xl p-3 flex flex-col items-center gap-0.5`}>
             <Icon className={`w-4 h-4 ${cls} opacity-70`} />
             <span className={`text-2xl font-black leading-none ${cls}`}>{valor}</span>
             <span className="text-[9px] font-bold uppercase tracking-widest text-slate-500">{label}</span>
+            {nota && <span className="text-[9px] font-semibold text-slate-500 leading-none">{nota}</span>}
           </div>
         ))}
       </div>
 
-      {r.faltas > 0 && (
+      {r.faltasARepor > 0 && (
         <div className="flex items-center gap-2.5 bg-amber-500/10 border border-amber-500/30 rounded-2xl px-3.5 py-2.5">
           <RotateCcw className="w-4 h-4 text-amber-500 shrink-0" />
           <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 leading-snug">
-            {r.faltas} falta{r.faltas === 1 ? '' : 's'} para repor ({fmt(r.valorFaltas)}). Use <strong>Aula extra</strong> para lançar a reposição.
+            {r.faltasARepor} falta{r.faltasARepor === 1 ? '' : 's'} em aberto ({fmt(r.valorFaltas)}).
+            {r.reposicoes > 0 && ` As outras ${r.reposicoes} já foram compensadas em outros dias.`} Use <strong>Aula extra</strong> para lançar a reposição.
+          </p>
+        </div>
+      )}
+
+      {r.faltas > 0 && r.faltasARepor === 0 && (
+        <div className="flex items-center gap-2.5 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl px-3.5 py-2.5">
+          <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+          <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 leading-snug">
+            Nenhuma falta em aberto — todas as {r.faltas} foram compensadas em outros dias.
           </p>
         </div>
       )}
